@@ -17,10 +17,10 @@ export const defaultLinkageConfig: LinkageConfig = {
   type: 'linkage',
   length: 48,
   diameter: 0.5,
-  count: 6,
-  moduleCount: 1,
-  angle: 0,
-  sheetInnerRadius: 12,
+  count: 4,
+  moduleCount: 9,
+  angle: 30,
+  sheetInnerRadius: 18,
 };
 
 export interface AccordionConfig {
