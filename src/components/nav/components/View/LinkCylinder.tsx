@@ -33,7 +33,7 @@ const LinkCylinder: FC<LinkCylinderProps> = ({ start, end, radius }) => {
   return (
     <mesh position={position} quaternion={quaternion}>
       <cylinderGeometry args={[radius, radius, height, 16]} />
-      <meshStandardMaterial color="#FFFFFF" />
+      <meshStandardMaterial color="#7d7d5f" />
     </mesh>
   );
 };

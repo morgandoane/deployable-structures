@@ -9,6 +9,8 @@ export interface LinkageConfig {
   count: LinkCount;
   moduleCount: number;
   angle: number;
+  /** Distance from center to inner fold point; triangles have constant dimensions */
+  sheetInnerRadius: number;
 }
 
 export const defaultLinkageConfig: LinkageConfig = {
@@ -18,6 +20,7 @@ export const defaultLinkageConfig: LinkageConfig = {
   count: 6,
   moduleCount: 1,
   angle: 0,
+  sheetInnerRadius: 12,
 };
 
 export interface AccordionConfig {

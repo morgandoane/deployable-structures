@@ -10,7 +10,7 @@ export interface ControlsProps {
 
 const Controls: FC<ControlsProps> = ({ state, setState }) => {
   return (
-    <div className="bg-card min-w-72 p-6">
+    <div className="bg-accent/70 min-w-72 p-6">
       {state.config.type === 'accordion' ? (
         <AccordionControls
           config={state.config}

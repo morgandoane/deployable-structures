@@ -113,6 +113,15 @@ const LinkageControls: FC<LinkageControlsProps> = ({ config, setConfig }) => {
         max={90}
         step={1}
       />
+      <SliderField
+        id="linkage-sheet-inner-radius"
+        label="Sheet inner radius"
+        value={config.sheetInnerRadius ?? 12}
+        onValueChange={(v) => setConfig({ ...config, sheetInnerRadius: v })}
+        min={1}
+        max={100}
+        step={1}
+      />
     </div>
   );
 };

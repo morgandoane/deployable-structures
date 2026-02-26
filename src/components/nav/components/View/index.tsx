@@ -9,7 +9,7 @@ export interface ViewProps {
 
 const View: FC<ViewProps> = ({ state }) => {
   return (
-    <div className="bg-background h-full w-full">
+    <div className="bg-card h-full w-full">
       {state.config.type === 'accordion' ? (
         <AccordionView config={state.config} />
       ) : (

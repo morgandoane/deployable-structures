@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import type { LinkageConfig } from '@/state';
 import Scene3D from './Scene3D';
 import LinkCylinder from './LinkCylinder';
+import FoldingSheet from './FoldingSheet';
 
 export interface LinkageViewProps {
   config: LinkageConfig;
@@ -97,9 +98,10 @@ const hexLayout = (index: number, spacing: number): [number, number] => {
 };
 
 // Triangle layout: concentric triangular rings (count=3)
+// Ring structure: layer 0 has 1, layer n has 3n. ringStart(L) = 1 + 3(L-1)L/2.
 const triangleLayout = (index: number, spacing: number): [number, number] => {
   if (index === 0) return [0, 0];
-  const layer = Math.floor((-1 + Math.sqrt(1 + (8 * index) / 3)) / 2) + 1;
+  const layer = Math.floor((-1 + Math.sqrt(1 + (8 * (index - 1)) / 3)) / 2) + 1;
   const ringStart = 1 + (3 * (layer - 1) * layer) / 2;
   const pos = index - ringStart;
   const n = layer;
@@ -120,6 +122,16 @@ const triangleLayout = (index: number, spacing: number): [number, number] => {
   const x = -n / 2 + t * (1.5 * n);
   const z = (-n * SQRT3) / 2 + (t * (n * SQRT3)) / 2;
   return [x * s, z * s];
+};
+
+// Triangle orientation: alternating point-up/point-down for tessellation (vertices meet).
+// Returns rotation in radians around Y (0 or π).
+const triangleLayoutRotation = (index: number): number => {
+  if (index === 0) return 0;
+  const layer = Math.floor((-1 + Math.sqrt(1 + (8 * (index - 1)) / 3)) / 2) + 1;
+  const ringStart = 1 + (3 * (layer - 1) * layer) / 2;
+  const pos = index - ringStart;
+  return (layer + pos) % 2 === 1 ? Math.PI : 0;
 };
 
 // Effective spacing: farthest at angle=0°, decreases as angle increases (cos)
@@ -168,11 +180,16 @@ const Module: FC<{ config: LinkageConfig; index: number }> = ({
   const radius = config.diameter / 2;
   const halfLength = config.length / 2;
 
+  const angleRad = (config.angle * Math.PI) / 180;
+  const sheetInnerRadius = config.sheetInnerRadius ?? 12;
+
+  // 3-sided modules need alternating orientation to tessellate (point-up/point-down)
+  const rotationY = config.count === 3 ? triangleLayoutRotation(index) : 0;
+
   return (
-    <group position={[cx, cy, cz]}>
+    <group position={[cx, cy, cz]} rotation={[0, rotationY, 0]}>
       {/* Linkages radiating from center (local coords; group is at module position) */}
       {Array.from({ length: config.count }, (_, i) => {
-        const angleRad = (config.angle * Math.PI) / 180;
         const [dx, dy, dz] = linkageDirection(i, config.count, angleRad);
         const start: Point = [
           -dx * halfLength,
@@ -181,6 +198,63 @@ const Module: FC<{ config: LinkageConfig; index: number }> = ({
         ];
         const end: Point = [dx * halfLength, dy * halfLength, dz * halfLength];
         return <LinkCylinder key={i} start={start} end={end} radius={radius} />;
+      })}
+      {/* Folding sheets (top side only): constant-size triangles pivoting with linkages */}
+      {Array.from({ length: config.count }, (_, i) => {
+        const [dx1, dy1, dz1] = linkageDirection(i, config.count, angleRad);
+        const [dx2, dy2, dz2] = linkageDirection(
+          (i + 1) % config.count,
+          config.count,
+          angleRad
+        );
+        // Bisector direction (between adjacent links)
+        const bx = dx1 + dx2;
+        const by = dy1 + dy2;
+        const bz = dz1 + dz2;
+        const bisectorLen = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
+        const bisector: Point = [bx / bisectorLen, by / bisectorLen, bz / bisectorLen];
+        // Plane normal (cross of link directions); fold offset pushes inner point out of plane
+        let nx = dy1 * dz2 - dz1 * dy2;
+        let ny = dz1 * dx2 - dx1 * dz2;
+        let nz = dx1 * dy2 - dy1 * dx2;
+        // For top-side sheets, fold toward +y
+        if (ny < 0) {
+          nx = -nx;
+          ny = -ny;
+          nz = -nz;
+        }
+        const nLen = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        const normal: Point = [nx / nLen, ny / nLen, nz / nLen];
+        // Offset out of plane: 0 at angle 0 (coplanar), increases with angle for fold
+        const foldK = Math.sin(angleRad);
+        const dirX = bisector[0] + foldK * normal[0];
+        const dirY = bisector[1] + foldK * normal[1];
+        const dirZ = bisector[2] + foldK * normal[2];
+        const dirLen = Math.sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ) || 1;
+        const innerFoldPoint: Point = [
+          (dirX / dirLen) * sheetInnerRadius,
+          (dirY / dirLen) * sheetInnerRadius,
+          (dirZ / dirLen) * sheetInnerRadius,
+        ];
+        const end1: Point = [
+          dx1 * halfLength,
+          dy1 * halfLength,
+          dz1 * halfLength,
+        ];
+        const end2: Point = [
+          dx2 * halfLength,
+          dy2 * halfLength,
+          dz2 * halfLength,
+        ];
+        return (
+          <FoldingSheet
+            key={`sheet-${i}`}
+            center={[0, 0, 0]}
+            innerFoldPoint={innerFoldPoint}
+            end1={end1}
+            end2={end2}
+          />
+        );
       })}
     </group>
   );
