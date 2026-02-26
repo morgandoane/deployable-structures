@@ -1,34 +1,38 @@
-import { useState } from 'react';
-import reactLogo from './assets/react.svg';
-import viteLogo from '/vite.svg';
+import { useEffect, useState } from 'react';
 import './App.css';
+import { defaultState, type State } from './state';
+import Controls from './components/nav/components/Controls';
+import View from './components/nav/components/View';
+
+const STORAGE_KEY = 'deployable-structures-state';
+const DEBOUNCE_MS = 300;
+
+function loadState(): State {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return defaultState;
+    const parsed = JSON.parse(stored) as State;
+    return { ...defaultState, ...parsed };
+  } catch {
+    return defaultState;
+  }
+}
 
 function App() {
-  const [count, setCount] = useState(0);
+  const [state, setState] = useState(loadState);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(id);
+  }, [state]);
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <div className="h-screen w-screen overflow-hidden flex items-stretch">
+      <Controls state={state} setState={setState} />
+      <View state={state} />
+    </div>
   );
 }
 
